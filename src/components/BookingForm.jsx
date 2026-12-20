@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { bookingSchema, PACKAGE_OPTIONS } from '../lib/bookingSchema';
+import { trackConversion } from '../lib/analytics';
 import { BtnPrimary } from './Primitives';
 
 const inputCls =
@@ -41,6 +42,7 @@ export default function BookingForm() {
       if (!res.ok) throw new Error('Request failed');
       setStatus('success');
       reset();
+      trackConversion(); // Google Ads conversion (no-op without consent)
     } catch {
       setStatus('error');
     }

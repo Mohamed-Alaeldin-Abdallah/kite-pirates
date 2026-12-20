@@ -25,6 +25,8 @@ export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://kitepirateshu
 
 export const GA4_ID = import.meta.env.VITE_GA4_ID || '';
 export const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || '';
+// Google Ads tag (public). Used for conversion tracking; loads only after consent.
+export const GOOGLE_ADS_ID = import.meta.env.VITE_GOOGLE_ADS_ID || 'AW-18440943739';
 
 export const SOCIAL = {
   instagram: 'https://www.instagram.com/kite_pirates?igsh=MXFwNmw0bG1tbzk4OA==',

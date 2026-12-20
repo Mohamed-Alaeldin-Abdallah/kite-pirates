@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getConsent, setConsent, loadAnalytics } from '../lib/analytics';
+import { getConsent, initAnalytics, grantConsent, denyConsent } from '../lib/analytics';
 import { useLocale } from '../hooks/useLocale';
 
 /**
@@ -14,18 +14,17 @@ export default function CookieConsent() {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
-    const prior = getConsent();
-    if (prior === 'granted') loadAnalytics();
-    if (!prior) setShow(true);
+    // Loads the Google tag in Consent Mode (denied/cookieless by default).
+    initAnalytics();
+    if (!getConsent()) setShow(true);
   }, []);
 
   const accept = () => {
-    setConsent('granted');
-    loadAnalytics();
+    grantConsent();
     setShow(false);
   };
   const decline = () => {
-    setConsent('denied');
+    denyConsent();
     setShow(false);
   };
 
