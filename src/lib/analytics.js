@@ -1,4 +1,11 @@
-import { GA4_ID, META_PIXEL_ID, GOOGLE_ADS_ID } from './config';
+import { GA4_ID, META_PIXEL_ID } from './config';
+
+/*
+ * The Google tag (gtag.js) and the Consent Mode v2 default are loaded
+ * first-party from /gtag-init.js (see index.html) so the tag is present on
+ * first paint and Google can detect it. This module only handles consent
+ * UPDATES, optional GA4 / Meta Pixel, and conversion events.
+ */
 
 const CONSENT_KEY = 'kp-consent';
 
@@ -18,7 +25,6 @@ export function setConsent(value) {
   }
 }
 
-// gtag shim — safe to call repeatedly.
 function gtagBoot() {
   window.dataLayer = window.dataLayer || [];
   if (!window.gtag) {
@@ -28,7 +34,7 @@ function gtagBoot() {
   }
 }
 
-// Map our 'granted'/'denied' to the Consent Mode v2 signal set.
+// Consent Mode v2 signal set.
 function consentSignals(granted) {
   const v = granted ? 'granted' : 'denied';
   return {
@@ -43,46 +49,19 @@ let initialized = false;
 let metaLoaded = false;
 
 /**
- * Google Consent Mode v2 + load the Google tag on every page.
- *
- * The tag is present on first paint (so Google can detect it and basic
- * conversion modeling works) but DEFAULTS TO DENIED — no cookies and no
- * personal data are stored until the visitor accepts the cookie banner, at
- * which point grantConsent() upgrades the signals. Runs once.
+ * Runs once on load. The Ads tag is already configured by /gtag-init.js; here
+ * we optionally configure GA4, and load the (cookie-based) Meta Pixel only if
+ * the visitor previously granted consent.
  */
 export function initAnalytics() {
   if (initialized) return;
   initialized = true;
-  if (!GA4_ID && !GOOGLE_ADS_ID && !META_PIXEL_ID) return;
-
-  const prior = getConsent(); // 'granted' | 'denied' | null
   gtagBoot();
 
-  // Consent DEFAULT must be set before any tag config.
-  window.gtag('consent', 'default', {
-    ...consentSignals(prior === 'granted'),
-    functionality_storage: 'granted',
-    security_storage: 'granted',
-    wait_for_update: 500,
-  });
-
-  if (GA4_ID || GOOGLE_ADS_ID) {
-    const firstId = GA4_ID || GOOGLE_ADS_ID;
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(firstId)}`;
-    document.head.appendChild(s);
-    window.gtag('js', new Date());
-    if (GA4_ID) {
-      window.gtag('config', GA4_ID, { anonymize_ip: true, allow_google_signals: false });
-    }
-    if (GOOGLE_ADS_ID) {
-      window.gtag('config', GOOGLE_ADS_ID);
-    }
+  if (GA4_ID) {
+    window.gtag('config', GA4_ID, { anonymize_ip: true, allow_google_signals: false });
   }
-
-  // Meta Pixel has no Consent Mode — load it only if consent is already granted.
-  if (prior === 'granted') loadMetaPixel();
+  if (getConsent() === 'granted') loadMetaPixel();
 }
 
 function loadMetaPixel() {
@@ -108,7 +87,7 @@ function loadMetaPixel() {
   window.fbq('track', 'PageView');
 }
 
-/** Visitor ACCEPTED — upgrade Google consent + load the (cookie-based) Meta Pixel. */
+/** Visitor ACCEPTED — upgrade Google consent + load the Meta Pixel. */
 export function grantConsent() {
   setConsent('granted');
   gtagBoot();
@@ -124,9 +103,8 @@ export function denyConsent() {
 }
 
 /**
- * Fire a Google Ads conversion event (e.g. on a completed booking). Works for
- * every visitor once initAnalytics has run: cookieless/modeled under denial,
- * full conversion once consent is granted.
+ * Fire a Google Ads conversion (e.g. on a completed booking). Modeled/
+ * cookieless under denial, full once consent is granted.
  */
 export function trackConversion(eventName = 'ads_conversion_Book_appointment_1', params = {}) {
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
